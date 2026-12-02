@@ -20,11 +20,14 @@ Décrivez les composants, les flux de données, les modèles et services externe
 
 ## Installation
 
+Python 3.14, depuis le dossier `groupe-G07/` :
+
 ```bash
-# Commandes reproductibles à compléter
+python -m venv .venv
+.venv/Scripts/python -m pip install -r requirements.txt   # Windows ; sous Linux/macOS : .venv/bin/python
 ```
 
-Figez les versions dans un fichier de dépendances ou un lockfile adapté à votre écosystème. Copiez `.env.example` vers `.env`, puis renseignez localement les valeurs. Ne commitez jamais `.env`.
+Le projet n'utilise aucun service externe : pas de `.env` nécessaire.
 
 ## Utilisation
 
@@ -35,10 +38,10 @@ Figez les versions dans un fichier de dépendances ou un lockfile adapté à vot
 ## Tests
 
 ```bash
-# Commande de test non interactive à compléter
+.venv/Scripts/python -m pytest -q
 ```
 
-Indiquez les résultats obtenus et les cas d'échec couverts.
+Couvert aujourd'hui (27 tests) : position initiale, retournements multi-directions, coups illégaux, passe obligatoire et passe interdite, fin de partie et match nul, et 430 parties aléatoires (4×4, 6×6, 8×8) rejouées par le **vérificateur indépendant** (`src/verificateur.py`, écrit sans importer le moteur) qui doit être d'accord avec le moteur sur chaque coup et sur le score final. Le vérificateur est lui-même testé sur des parties falsifiées (coup illégal, passe injustifiée, mauvais score, partie inachevée).
 
 ## Résultats et évaluation
 

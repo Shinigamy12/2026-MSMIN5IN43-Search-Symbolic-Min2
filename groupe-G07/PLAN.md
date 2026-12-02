@@ -9,16 +9,18 @@ Chaque agent est d'abord mesuré contre les baselines dès qu'il existe ; le tou
 
 ## Étape 1 — Moteur de jeu Othello
 
-- [ ] Plateau de taille paramétrable (6×6 pour les expériences, 8×8 pour la démo), position initiale
-- [ ] Coups légaux : encadrement dans les 8 directions, retournement des pions
-- [ ] Passe obligatoire quand aucun coup légal ; fin de partie quand aucun des deux ne peut jouer
-- [ ] Vainqueur à la majorité de pions, match nul possible
-- [ ] Affichage texte du plateau
-- [ ] **Vérificateur indépendant** : module séparé, écrit sans réutiliser le code du moteur, qui rejoue une partie (liste de coups) et signale tout coup illégal ou score faux
-- [ ] **Agents de base** : aléatoire et glouton (maximise les pions retournés) — ce sont les baselines exigées
-- [ ] Interface commune des agents : `agent(état) -> coup`, avec un budget (profondeur, itérations ou temps)
-- [ ] Fonction `jouer_partie(agent_noir, agent_blanc)` qui renvoie la liste des coups et le résultat
-- [ ] Tests : positions connues, passe, fin de partie, parties aléatoires validées par le vérificateur
+- [x] Plateau de taille paramétrable (6×6 pour les expériences, 8×8 pour la démo), position initiale
+- [x] Coups légaux : encadrement dans les 8 directions, retournement des pions
+- [x] Passe obligatoire quand aucun coup légal ; fin de partie quand aucun des deux ne peut jouer
+- [x] Vainqueur à la majorité de pions, match nul possible
+- [x] Affichage texte du plateau
+- [x] **Vérificateur indépendant** : module séparé, écrit sans réutiliser le code du moteur, qui rejoue une partie (liste de coups) et signale tout coup illégal ou score faux
+- [x] **Agents de base** : aléatoire et glouton (maximise les pions retournés) — ce sont les baselines exigées
+- [x] Interface commune des agents : `agent(état) -> coup`, avec un budget (profondeur, itérations ou temps)
+- [x] Fonction `jouer_partie(agent_noir, agent_blanc)` qui renvoie la liste des coups et le résultat
+- [x] Tests : positions connues, passe, fin de partie, parties aléatoires validées par le vérificateur
+
+Fichiers : `src/othello.py`, `src/verificateur.py`, `src/agents.py`, `tests/`. Premier repère : le glouton (Noir, 6×6) bat l'aléatoire 65 fois sur 100.
 
 ## Étape 2 — Agent alpha-beta (référence)
 
