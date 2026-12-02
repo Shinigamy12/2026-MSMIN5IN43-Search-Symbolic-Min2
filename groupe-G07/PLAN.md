@@ -1,0 +1,84 @@
+# Plan de réalisation — G07, A3 Othello (self-play et MCTS)
+
+Fiche du sujet : `docs/CATALOGUE.md` § A3. Cours de référence : CoursIA Search-06, Search-07, App-14.
+
+Principe : chaque étape se termine par un état **qui tourne et qui est testé**, puis un commit.
+Chaque agent est d'abord mesuré contre les baselines dès qu'il existe ; le tournoi final les confronte tous.
+
+---
+
+## Étape 1 — Moteur de jeu Othello
+
+- [ ] Plateau de taille paramétrable (6×6 pour les expériences, 8×8 pour la démo), position initiale
+- [ ] Coups légaux : encadrement dans les 8 directions, retournement des pions
+- [ ] Passe obligatoire quand aucun coup légal ; fin de partie quand aucun des deux ne peut jouer
+- [ ] Vainqueur à la majorité de pions, match nul possible
+- [ ] Affichage texte du plateau
+- [ ] **Vérificateur indépendant** : module séparé, écrit sans réutiliser le code du moteur, qui rejoue une partie (liste de coups) et signale tout coup illégal ou score faux
+- [ ] **Agents de base** : aléatoire et glouton (maximise les pions retournés) — ce sont les baselines exigées
+- [ ] Interface commune des agents : `agent(état) -> coup`, avec un budget (profondeur, itérations ou temps)
+- [ ] Fonction `jouer_partie(agent_noir, agent_blanc)` qui renvoie la liste des coups et le résultat
+- [ ] Tests : positions connues, passe, fin de partie, parties aléatoires validées par le vérificateur
+
+## Étape 2 — Agent alpha-beta (référence)
+
+- [ ] Negamax + élagage alpha-beta, profondeur limitée
+- [ ] Évaluation heuristique : coins, mobilité, stabilité, parité (poids réglables)
+- [ ] Ordonnancement des coups (coins d'abord) et compteur de nœuds visités
+- [ ] Optionnel : iterative deepening (budget en temps), table de transposition (Zobrist)
+- [ ] Tests : coup toujours légal, trouve un gain immédiat évident, parties validées par le vérificateur
+- [ ] Mesure : taux de victoire contre aléatoire et glouton ; nœuds visités avec / sans ordonnancement
+
+## Étape 3 — Agent MCTS UCT pur
+
+- [ ] Sélection UCB1, expansion, rollout aléatoire, rétropropagation
+- [ ] Paramètre d'exploration `c`, budget en itérations ou en temps, graine fixe
+- [ ] Tests : coup toujours légal, converge vers un gain immédiat avec assez d'itérations
+- [ ] Mesure : taux de victoire contre les baselines selon le budget ; effet de `c`
+
+## Étape 4 — Agent MCTS + politique apprise par self-play
+
+Le cœur « apprentissage » du sujet.
+
+- [ ] Politique légère en `numpy` : poids par case ou régression linéaire/softmax sur des caractéristiques simples
+- [ ] Utilisation dans MCTS : rollouts biaisés par la politique et/ou priorité à l'expansion
+- [ ] Boucle de self-play : parties MCTS contre lui-même → données (position, coup choisi, résultat) → entraînement → nouvelle version
+- [ ] Sauvegarde des versions successives (pour mesurer la progression)
+- [ ] Tests : la politique renvoie une distribution valide sur les coups légaux ; l'entraînement fait baisser la perte
+- [ ] Mesure : version N contre version N-1, contre MCTS pur à budget égal
+
+## Étape 5 — Tournoi et comparaison
+
+- [ ] Tournoi round-robin automatisé : couleurs alternées, nombre de parties suffisant (≥ 20 par paire), graines fixées
+- [ ] **Classement Elo** + taux de victoire avec intervalles de confiance
+- [ ] Participants : aléatoire, glouton, alpha-beta, MCTS pur, versions du MCTS appris
+- [ ] Mesures à budget de temps égal : temps par coup, nœuds/itérations
+- [ ] Toutes les parties du tournoi validées par le vérificateur
+- [ ] Analyse : coups surprenants (sacrifices, prise de coin), parties perdues et pourquoi
+
+## Étape 6 — Livrables
+
+- [ ] Notebook d'analyse avec graphiques (Elo, progression du self-play, temps/qualité)
+- [ ] README complet (installation, commandes, résultats, limites, déclaration de l'usage de Claude Code)
+- [ ] `requirements.txt` avec versions figées
+- [ ] Slides (PDF) dans `slides/`
+- [ ] Démo jouable (humain vs agent en terminal) + plan B : partie enregistrée rejouable
+- [ ] PR vers le dépôt du cours, diff limité à `groupe-G07/`
+
+---
+
+## Différences par rapport au découpage initial (et pourquoi)
+
+1. **Vérificateur et baselines dès l'étape 1** : exigés par le catalogue ; les avoir tôt sert à tester tous les agents suivants.
+2. **Un agent par étape (2, 3, 4)** : chacun est livrable, testé et mesuré seul avant de passer au suivant.
+3. **Seul l'agent de l'étape 4 apprend** : alpha-beta et MCTS pur cherchent sans s'entraîner ; le self-play est le cœur du sujet.
+4. **Tournoi + Elo comme étape à part** : c'est la mesure que le jury attend.
+5. **Livrables comptés comme une étape** : notebook, slides et README demandent un vrai travail.
+
+## Risques
+
+| Risque | Parade |
+|---|---|
+| Python trop lent pour MCTS en 8×8 | Expériences en 6×6, 8×8 seulement pour la démo |
+| Le self-play n'apporte pas de gain mesurable | Résultat à présenter honnêtement ; garder MCTS pur + heuristique de rollout comme repli |
+| Manque de temps | Couper d'abord : table de transposition, iterative deepening, 8×8 complet ; garder Elo et vérificateur |
