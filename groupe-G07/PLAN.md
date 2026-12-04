@@ -48,12 +48,15 @@ Non fait : réutilisation de l'arbre d'un coup à l'autre (l'arbre est reconstru
 
 Le cœur « apprentissage » du sujet.
 
-- [ ] Politique légère en `numpy` : poids par case ou régression linéaire/softmax sur des caractéristiques simples
-- [ ] Utilisation dans MCTS : rollouts biaisés par la politique et/ou priorité à l'expansion
-- [ ] Boucle de self-play : parties MCTS contre lui-même → données (position, coup choisi, résultat) → entraînement → nouvelle version
-- [ ] Sauvegarde des versions successives (pour mesurer la progression)
-- [ ] Tests : la politique renvoie une distribution valide sur les coups légaux ; l'entraînement fait baisser la perte
-- [ ] Mesure : version N contre version N-1, contre MCTS pur à budget égal
+- [x] Politique légère en `numpy` : softmax linéaire sur la classe de symétrie de la case (= poids par case appris) + pions retournés
+- [x] Utilisation dans MCTS : rollouts tirés selon la politique + expansion du coup le plus probable d'abord
+- [x] Boucle de self-play : parties MCTS contre lui-même → données (position, distribution des visites à la racine, accentuée par une température τ = 0,25) → entraînement → nouvelle version
+- [x] Parties de self-play rejouées par le vérificateur ; une partie refusée est écartée des données
+- [x] Sauvegarde des versions successives (`data/politiques/gen_k.npz` + `journal.json`)
+- [x] Tests : la politique renvoie une distribution valide sur les coups légaux ; l'entraînement fait baisser la perte et apprend le coin sur une cible synthétique
+- [x] Mesure : version N contre version N-1, contre MCTS pur à budget égal
+
+Fichiers : `src/apprentissage/`, `src/agents/mcts_politique.py`, `src/experiences/bench_selfplay.py`, `tests/test_selfplay.py`. Résultats dans le README.
 
 ## Étape 5 — Tournoi et comparaison
 

@@ -78,6 +78,16 @@ class Etat:
     def _poses(self, joueur: int) -> list[int]:
         return [c for c in range(self.n * self.n) if _retournes(self.plateau, self.n, c, joueur)]
 
+    def coups_et_retournes(self) -> list[tuple[int, int]]:
+        """(coup, nombre de pions retournés) pour chaque pose légale du joueur au trait
+        (sans la passe). Un seul parcours du plateau : utile pour les politiques."""
+        res = []
+        for c in range(self.n * self.n):
+            r = _retournes(self.plateau, self.n, c, self.joueur)
+            if r:
+                res.append((c, len(r)))
+        return res
+
     def nb_coups(self, joueur: int) -> int:
         """Nombre de cases où `joueur` pourrait poser (mobilité), quel que soit le trait."""
         return len(self._poses(joueur))

@@ -31,15 +31,12 @@ C_DEFAUT = math.sqrt(2)
 class Noeud:
     __slots__ = ("etat", "parent", "coup", "enfants", "a_essayer", "n", "w")
 
-    def __init__(self, etat: Etat, parent: "Noeud | None" = None, coup: int | None = None,
-                 rng: random.Random | None = None):
+    def __init__(self, etat: Etat, parent: "Noeud | None", coup: int | None, a_essayer: list[int]):
         self.etat = etat
         self.parent = parent
         self.coup = coup
         self.enfants: list[Noeud] = []
-        self.a_essayer = etat.coups_legaux()
-        if rng is not None:
-            rng.shuffle(self.a_essayer)  # ordre d'expansion aléatoire mais reproductible
+        self.a_essayer = a_essayer  # coups pas encore développés ; pop() prend le dernier
         self.n = 0
         self.w = 0.0
 
@@ -81,7 +78,7 @@ class MCTS:
         return meilleur.coup
 
     def rechercher(self, etat: Etat) -> Noeud:
-        racine = Noeud(etat, rng=self.rng)
+        racine = self._noeud(etat, None, None)
         limite = time.perf_counter() + self.temps if self.temps is not None else None
         i = 0
         while (i < self.iterations) if limite is None else (i == 0 or time.perf_counter() < limite):
@@ -97,7 +94,7 @@ class MCTS:
             noeud = max(noeud.enfants, key=lambda e: e.ucb1(self.c))
         if noeud.a_essayer:                                                # 2. expansion
             coup = noeud.a_essayer.pop()
-            enfant = Noeud(noeud.etat.jouer(coup), noeud, coup, self.rng)
+            enfant = self._noeud(noeud.etat.jouer(coup), noeud, coup)
             noeud.enfants.append(enfant)
             noeud = enfant
         gagnant = self._simuler(noeud.etat)                                # 3. simulation
@@ -107,6 +104,13 @@ class MCTS:
                 joueur = noeud.parent.etat.joueur  # celui qui a choisi ce nœud
                 noeud.w += 1.0 if gagnant == joueur else 0.5 if gagnant == 0 else 0.0
             noeud = noeud.parent
+
+    # --- points d'extension (redéfinis par l'agent guidé par une politique) ----------
+    def _noeud(self, etat: Etat, parent: Noeud | None, coup: int | None) -> Noeud:
+        """Nouveau nœud ; ordre d'expansion aléatoire mais reproductible."""
+        a_essayer = etat.coups_legaux()
+        self.rng.shuffle(a_essayer)
+        return Noeud(etat, parent, coup, a_essayer)
 
     def _simuler(self, etat: Etat) -> int:
         """Partie au hasard jusqu'à la fin ; renvoie NOIR, BLANC ou 0."""

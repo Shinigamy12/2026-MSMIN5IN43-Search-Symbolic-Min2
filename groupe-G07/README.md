@@ -24,16 +24,22 @@ src/
 ├── agents/         # un fichier par famille d'agents
 │   ├── baselines.py    aléatoire, glouton
 │   ├── alphabeta.py    negamax alpha-beta + évaluation heuristique
-│   └── mcts.py         MCTS UCT pur (rollouts aléatoires)
+│   ├── mcts.py         MCTS UCT pur (rollouts aléatoires)
+│   └── mcts_politique.py  MCTS guidé par la politique apprise (expansion + rollouts)
+├── apprentissage/  # self-play
+│   ├── politique.py    softmax linéaire (classe de symétrie de la case + pions retournés)
+│   └── selfplay.py     boucle génération -> vérification -> entraînement -> sauvegarde
 ├── verification/   # contrôle indépendant (n'importe pas le moteur)
 │   └── verificateur.py
 └── experiences/    # scripts de mesure reproductibles
     ├── bench_alphabeta.py
-    └── bench_mcts.py
+    ├── bench_mcts.py
+    └── bench_selfplay.py
 tests/              # pytest, un fichier par module
+data/politiques/    # politiques gen_k.npz + journal.json (générés, non commités)
 ```
 
-Les imports partent de la racine du projet (`from src.jeu.othello import ...`) ; les scripts se lancent depuis `groupe-G07/` avec `python -m src.experiences.<script>`.
+Les imports partent de la racine du projet (`from src.jeu.othello import ...`) ; les scripts se lancent depuis `groupe-G07/` avec `python -m src.<dossier>.<script>`.
 
 ## Installation
 
@@ -58,7 +64,7 @@ Le projet n'utilise aucun service externe : pas de `.env` nécessaire.
 .venv/Scripts/python -m pytest -q
 ```
 
-Couvert aujourd'hui (46 tests) : position initiale, retournements multi-directions, coups illégaux, passe obligatoire et passe interdite, fin de partie et match nul, et 430 parties aléatoires (4×4, 6×6, 8×8) rejouées par le **vérificateur indépendant** (`src/verification/verificateur.py`, écrit sans importer le moteur) qui doit être d'accord avec le moteur sur chaque coup et sur le score final. Le vérificateur est lui-même testé sur des parties falsifiées (coup illégal, passe injustifiée, mauvais score, partie inachevée).
+Couvert aujourd'hui (56 tests) : position initiale, retournements multi-directions, coups illégaux, passe obligatoire et passe interdite, fin de partie et match nul, et 430 parties aléatoires (4×4, 6×6, 8×8) rejouées par le **vérificateur indépendant** (`src/verification/verificateur.py`, écrit sans importer le moteur) qui doit être d'accord avec le moteur sur chaque coup et sur le score final. Le vérificateur est lui-même testé sur des parties falsifiées (coup illégal, passe injustifiée, mauvais score, partie inachevée).
 
 ## Résultats et évaluation
 
@@ -103,6 +109,44 @@ Taux de victoire en 6×6, 40 parties par case, couleurs alternées (nul = ½ poi
 Effet de la constante d'exploration `c` (200 itérations, vs glouton) : 100 %, 99 %, 100 %, 100 % pour c = 0,25 / 0,7 / 1,41 / 2,5.
 
 Lecture : sans aucune connaissance d'Othello, le MCTS dépasse le glouton dès 200 itérations et prend le dessus sur alpha-beta p=2 entre 200 et 800 itérations — mais en coûtant environ 100 fois plus de temps par partie (2,2 s contre 0,02 s). La comparaison à temps égal est faite à l'étape 5. La mesure de `c` contre le glouton est saturée (le glouton est trop faible pour départager les valeurs) : elle ne permet pas de conclure, il faudra la refaire contre un adversaire plus fort.
+
+### MCTS guidé par une politique apprise en self-play
+
+Reproduire (~5 min puis ~9 min) :
+
+```bash
+.venv/Scripts/python -m src.apprentissage.selfplay --generations 4 --parties 40 --iterations 200
+.venv/Scripts/python -m src.experiences.bench_selfplay --parties 40
+```
+
+Entraînement : 4 générations de 40 parties de self-play en 6×6 (200 itérations par coup), soit environ 1 190 positions par génération. Aucune partie n'a été rejetée par le vérificateur. Taux de victoire à budget d'itérations égal (200), 40 parties par case :
+
+| Génération | vs MCTS pur | vs génération précédente | temps moyen / partie |
+|---|---|---|---|
+| 1 | 51 % | 68 % | 1,3 s |
+| 2 | 81 % | 59 % | 1,3 s |
+| 3 | 60 % | 51 % | 1,3 s |
+| 4 | 64 % | 42 % | 1,4 s |
+
+Contre alpha-beta p=2 : génération 4 64 %, MCTS pur 57 % (même protocole).
+
+Poids appris par la génération 4, par type de case (vu depuis le coin a1), comparés à la table écrite à la main pour alpha-beta :
+
+| Case | a1 (coin) | b1 (case C) | b2 (case X) | c1 (bord) | c2 (intérieur) | pions retournés |
+|---|---|---|---|---|---|---|
+| Poids appris | +0,74 | −0,43 | −0,32 | −0,08 | +0,09 | +0,24 |
+| Table alpha-beta | +100 | −20 | −50 | +10 | +1 | – |
+
+c3 est une case du carré central, occupée dès le départ : elle n'est jamais jouable, et son poids reste à 0.
+
+Pourquoi une température τ = 0,25 : avec des rollouts aléatoires, les visites à la racine sont presque uniformes, et une politique qui les imite telles quelles n'apprend presque rien (essai initial : perte 1,673 → 1,670). La cible est donc visites^(1/τ), renormalisée, comme le τ d'AlphaZero. C'est un choix de réglage, modifiable avec `--temperature`.
+
+Lecture :
+
+- **L'agent retrouve seul les règles de base d'Othello.** Il valorise le coin et pénalise les cases C et X adjacentes. C'est le même signe que la table écrite à la main, mais l'ordre entre C et X diffère : la politique craint plus la case C que la case X.
+- **Le gain sur le MCTS pur est réel mais modeste** : 51 à 81 % selon la génération (moyenne ≈ 64 %), et 64 % contre 57 % face à alpha-beta p=2. Ce gain coûte environ 2× plus de temps par partie (1,3 s contre 0,6 s), parce que la politique est évaluée à chaque coup des rollouts. À temps égal, la comparaison reste à faire (étape 5).
+- **L'apprentissage plafonne dès la génération 1.** Les poids bougent peu ensuite, la perte ne baisse plus (1,59 → 1,59), et gen k contre gen k-1 tend vers 50 % (68, 59, 51, 42 %). Avec 7 paramètres, la politique a vite appris tout ce qu'elle peut représenter.
+- **Bruit** : avec 40 parties, l'intervalle de confiance à 95 % est d'environ ±15 points. Le pic à 81 % (génération 2) et le 42 % (génération 4) ne sont donc pas des écarts significatifs. Seule la tendance « mieux que le MCTS pur » est solide sur l'ensemble des 160 parties.
 
 ## Limites et plan B
 
