@@ -1,8 +1,9 @@
 import pytest
 
-from agents import agent_aleatoire, agent_glouton, jouer_partie
-from othello import PASSE, etat_initial
-from verificateur import verifier_partie
+from src.agents.baselines import agent_aleatoire, agent_glouton
+from src.jeu.partie import jouer_partie
+from src.jeu.othello import PASSE, etat_initial
+from src.verification.verificateur import verifier_partie
 
 
 def partie_aleatoire(n=6, graine=0):

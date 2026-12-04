@@ -20,16 +20,19 @@ Chaque agent est d'abord mesuré contre les baselines dès qu'il existe ; le tou
 - [x] Fonction `jouer_partie(agent_noir, agent_blanc)` qui renvoie la liste des coups et le résultat
 - [x] Tests : positions connues, passe, fin de partie, parties aléatoires validées par le vérificateur
 
-Fichiers : `src/othello.py`, `src/verificateur.py`, `src/agents.py`, `tests/`. Premier repère : le glouton (Noir, 6×6) bat l'aléatoire 65 fois sur 100.
+Fichiers : `src/jeu/othello.py`, `src/jeu/partie.py`, `src/verification/verificateur.py`, `src/agents/baselines.py`, `tests/`. Premier repère : le glouton (Noir, 6×6) bat l'aléatoire 65 fois sur 100.
 
 ## Étape 2 — Agent alpha-beta (référence)
 
-- [ ] Negamax + élagage alpha-beta, profondeur limitée
-- [ ] Évaluation heuristique : coins, mobilité, stabilité, parité (poids réglables)
-- [ ] Ordonnancement des coups (coins d'abord) et compteur de nœuds visités
-- [ ] Optionnel : iterative deepening (budget en temps), table de transposition (Zobrist)
-- [ ] Tests : coup toujours légal, trouve un gain immédiat évident, parties validées par le vérificateur
-- [ ] Mesure : taux de victoire contre aléatoire et glouton ; nœuds visités avec / sans ordonnancement
+- [x] Negamax + élagage alpha-beta, profondeur limitée
+- [x] Évaluation heuristique : coins, mobilité, parité (poids réglables) — la stabilité n'est pas calculée, elle est approchée par la table de poids (coins +100, cases X −50, cases C −20)
+- [x] Ordonnancement des coups (coins d'abord) et compteur de nœuds visités
+- [x] Iterative deepening (budget en temps par coup)
+- [ ] Optionnel : table de transposition (Zobrist)
+- [x] Tests : coup toujours légal, trouve un gain immédiat évident, parties validées par le vérificateur, élagage = même valeur que negamax sans coupure
+- [x] Mesure : taux de victoire contre aléatoire et glouton ; nœuds visités avec / sans ordonnancement
+
+Fichiers : `src/agents/alphabeta.py`, `src/experiences/bench_alphabeta.py`, `tests/test_alphabeta.py`. Résultats dans le README.
 
 ## Étape 3 — Agent MCTS UCT pur
 

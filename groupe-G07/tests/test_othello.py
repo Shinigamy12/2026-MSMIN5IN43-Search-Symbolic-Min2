@@ -1,6 +1,6 @@
 import pytest
 
-from othello import BLANC, NOIR, PASSE, VIDE, Etat, case_depuis_nom, etat_initial, nom_case
+from src.jeu.othello import BLANC, NOIR, PASSE, VIDE, Etat, case_depuis_nom, etat_initial, nom_case
 
 
 def plateau_vide(n):

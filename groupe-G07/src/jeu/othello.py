@@ -78,6 +78,10 @@ class Etat:
     def _poses(self, joueur: int) -> list[int]:
         return [c for c in range(self.n * self.n) if _retournes(self.plateau, self.n, c, joueur)]
 
+    def nb_coups(self, joueur: int) -> int:
+        """Nombre de cases où `joueur` pourrait poser (mobilité), quel que soit le trait."""
+        return len(self._poses(joueur))
+
     def est_terminal(self) -> bool:
         return not self._poses(self.joueur) and not self._poses(-self.joueur)
 

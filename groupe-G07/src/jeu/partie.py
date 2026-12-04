@@ -1,4 +1,4 @@
-"""Agents de base (baselines) et boucle de partie.
+"""Boucle de partie entre deux agents.
 
 Interface commune : un agent est un appelable `agent(etat) -> coup`, où `coup` fait partie
 de `etat.coups_legaux()`. Les agents qui ont un budget (profondeur, itérations, temps)
@@ -6,37 +6,12 @@ le reçoivent à la construction, pas à chaque appel.
 """
 from __future__ import annotations
 
-import random
 from dataclasses import dataclass
 from typing import Callable
 
-from othello import Etat, etat_initial
+from src.jeu.othello import Etat, etat_initial
 
 Agent = Callable[[Etat], int]
-
-
-def agent_aleatoire(graine: int | None = None) -> Agent:
-    """Joue un coup légal au hasard (uniforme)."""
-    rng = random.Random(graine)
-
-    def jouer(etat: Etat) -> int:
-        return rng.choice(etat.coups_legaux())
-
-    jouer.__name__ = "aleatoire"
-    return jouer
-
-
-def agent_glouton(graine: int | None = None) -> Agent:
-    """Joue le coup qui retourne le plus de pions ; égalités départagées au hasard."""
-    rng = random.Random(graine)
-
-    def jouer(etat: Etat) -> int:
-        coups = etat.coups_legaux()
-        meilleur = max(etat.nb_retournes(c) for c in coups)
-        return rng.choice([c for c in coups if etat.nb_retournes(c) == meilleur])
-
-    jouer.__name__ = "glouton"
-    return jouer
 
 
 @dataclass
