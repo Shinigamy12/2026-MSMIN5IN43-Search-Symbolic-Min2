@@ -36,10 +36,13 @@ Fichiers : `src/agents/alphabeta.py`, `src/experiences/bench_alphabeta.py`, `tes
 
 ## Étape 3 — Agent MCTS UCT pur
 
-- [ ] Sélection UCB1, expansion, rollout aléatoire, rétropropagation
-- [ ] Paramètre d'exploration `c`, budget en itérations ou en temps, graine fixe
-- [ ] Tests : coup toujours légal, converge vers un gain immédiat avec assez d'itérations
-- [ ] Mesure : taux de victoire contre les baselines selon le budget ; effet de `c`
+- [x] Sélection UCB1, expansion, rollout aléatoire, rétropropagation
+- [x] Paramètre d'exploration `c`, budget en itérations ou en temps, graine fixe
+- [x] Tests : coup toujours légal (vérificateur), choisit un coup gagnant quand il en existe (fins de partie 4×4 résolues exactement), budget respecté, reproductible
+- [x] Mesure : taux de victoire contre les baselines et alpha-beta selon le budget ; effet de `c`
+
+Fichiers : `src/agents/mcts.py`, `src/experiences/bench_mcts.py`, `tests/test_mcts.py`. Résultats dans le README.
+Non fait : réutilisation de l'arbre d'un coup à l'autre (l'arbre est reconstruit à chaque coup).
 
 ## Étape 4 — Agent MCTS + politique apprise par self-play
 

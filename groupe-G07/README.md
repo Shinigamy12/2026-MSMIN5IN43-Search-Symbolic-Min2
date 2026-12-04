@@ -23,11 +23,13 @@ src/
 │   └── partie.py       interface Agent et boucle jouer_partie
 ├── agents/         # un fichier par famille d'agents
 │   ├── baselines.py    aléatoire, glouton
-│   └── alphabeta.py    negamax alpha-beta + évaluation heuristique
+│   ├── alphabeta.py    negamax alpha-beta + évaluation heuristique
+│   └── mcts.py         MCTS UCT pur (rollouts aléatoires)
 ├── verification/   # contrôle indépendant (n'importe pas le moteur)
 │   └── verificateur.py
 └── experiences/    # scripts de mesure reproductibles
-    └── bench_alphabeta.py
+    ├── bench_alphabeta.py
+    └── bench_mcts.py
 tests/              # pytest, un fichier par module
 ```
 
@@ -56,7 +58,7 @@ Le projet n'utilise aucun service externe : pas de `.env` nécessaire.
 .venv/Scripts/python -m pytest -q
 ```
 
-Couvert aujourd'hui (38 tests) : position initiale, retournements multi-directions, coups illégaux, passe obligatoire et passe interdite, fin de partie et match nul, et 430 parties aléatoires (4×4, 6×6, 8×8) rejouées par le **vérificateur indépendant** (`src/verification/verificateur.py`, écrit sans importer le moteur) qui doit être d'accord avec le moteur sur chaque coup et sur le score final. Le vérificateur est lui-même testé sur des parties falsifiées (coup illégal, passe injustifiée, mauvais score, partie inachevée).
+Couvert aujourd'hui (46 tests) : position initiale, retournements multi-directions, coups illégaux, passe obligatoire et passe interdite, fin de partie et match nul, et 430 parties aléatoires (4×4, 6×6, 8×8) rejouées par le **vérificateur indépendant** (`src/verification/verificateur.py`, écrit sans importer le moteur) qui doit être d'accord avec le moteur sur chaque coup et sur le score final. Le vérificateur est lui-même testé sur des parties falsifiées (coup illégal, passe injustifiée, mauvais score, partie inachevée).
 
 ## Résultats et évaluation
 
@@ -85,6 +87,22 @@ Nœuds visités, somme sur 10 positions aléatoires (mêmes positions pour les t
 | 8×8 | 4 | 145 285 | 21 517 | 9 155 | ×15,9 |
 
 Lecture : l'élagage ne change jamais la valeur trouvée (vérifié par les tests) et son gain croît avec la profondeur ; le tri « coins d'abord » double encore le gain en 8×8. Contre l'aléatoire, p=3 n'est pas meilleur que p=2 (93 % contre 96 %, écart dans le bruit de 100 parties) : un adversaire aléatoire ne joue pas les réponses que la recherche anticipe. Contre le glouton, la force croît bien avec la profondeur.
+
+### MCTS UCT pur
+
+Reproduire : `.venv/Scripts/python -m src.experiences.bench_mcts --parties 40` (une graine par partie, chaque partie validée par le vérificateur ; ~10 min).
+
+Taux de victoire en 6×6, 40 parties par case, couleurs alternées (nul = ½ point) :
+
+| Itérations / coup | vs aléatoire | vs glouton | vs alpha-beta p=2 | temps moyen / partie |
+|---|---|---|---|---|
+| 50 | 96 % | 92 % | 30 % | 0,2 s |
+| 200 | 100 % | 100 % | 57 % | 0,6 s |
+| 800 | 100 % | 100 % | 65 % | 2,2 s |
+
+Effet de la constante d'exploration `c` (200 itérations, vs glouton) : 100 %, 99 %, 100 %, 100 % pour c = 0,25 / 0,7 / 1,41 / 2,5.
+
+Lecture : sans aucune connaissance d'Othello, le MCTS dépasse le glouton dès 200 itérations et prend le dessus sur alpha-beta p=2 entre 200 et 800 itérations — mais en coûtant environ 100 fois plus de temps par partie (2,2 s contre 0,02 s). La comparaison à temps égal est faite à l'étape 5. La mesure de `c` contre le glouton est saturée (le glouton est trop faible pour départager les valeurs) : elle ne permet pas de conclure, il faudra la refaire contre un adversaire plus fort.
 
 ## Limites et plan B
 

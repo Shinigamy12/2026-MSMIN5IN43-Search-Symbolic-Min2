@@ -17,10 +17,12 @@ from src.verification.verificateur import verifier_partie
 
 
 def taux_victoire(fabrique_agent, fabrique_adversaire, n: int, parties: int) -> tuple[float, float]:
-    """(victoires + 0.5 nuls) / parties, couleurs alternées ; renvoie aussi le temps moyen par partie."""
+    """(victoires + 0.5 nuls) / parties, couleurs alternées ; renvoie aussi le temps moyen par partie.
+
+    Les fabriques reçoivent le numéro de partie g (pour varier les graines)."""
     points, debut = 0.0, time.perf_counter()
     for g in range(parties):
-        agent, adv = fabrique_agent(), fabrique_adversaire(g)
+        agent, adv = fabrique_agent(g), fabrique_adversaire(g)
         noir = g % 2 == 0
         p = jouer_partie(agent, adv, n) if noir else jouer_partie(adv, agent, n)
         erreurs = verifier_partie(p.n, p.coups, p.score)
@@ -64,10 +66,10 @@ def main() -> None:
     print("| Agent | vs aléatoire | vs glouton | temps moyen / partie |")
     print("|---|---|---|---|")
     for prof in (1, 2, 3):
-        tr, t1 = taux_victoire(lambda: AlphaBeta(prof), agent_aleatoire, args.n, args.parties)
-        tg, t2 = taux_victoire(lambda: AlphaBeta(prof), agent_glouton, args.n, args.parties)
+        tr, t1 = taux_victoire(lambda g: AlphaBeta(prof), agent_aleatoire, args.n, args.parties)
+        tg, t2 = taux_victoire(lambda g: AlphaBeta(prof), agent_glouton, args.n, args.parties)
         print(f"| alpha-beta p={prof} | {tr:.0%} | {tg:.0%} | {(t1 + t2) / 2:.2f} s |")
-    tg, _ = taux_victoire(lambda: agent_glouton(123), agent_aleatoire, args.n, args.parties)
+    tg, _ = taux_victoire(lambda g: agent_glouton(123), agent_aleatoire, args.n, args.parties)
     print(f"| glouton (repère) | {tg:.0%} | – | – |")
 
     print("\n## Nœuds visités (somme sur 10 positions aléatoires)\n")
