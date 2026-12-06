@@ -28,6 +28,9 @@ def main() -> None:
     args = ap.parse_args()
 
     gens = sorted(args.dossier.glob("gen_*.npz"), key=lambda p: int(p.stem.split("_")[1]))
+    if len(gens) < 2:
+        raise SystemExit(f"Aucune génération entraînée dans {args.dossier} : "
+                         "lancez d'abord python -m src.apprentissage.selfplay")
     pols = [Politique.charger(p) for p in gens]
     n, it, parties = pols[0].n, args.iterations, args.parties
 
