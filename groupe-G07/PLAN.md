@@ -60,12 +60,14 @@ Fichiers : `src/apprentissage/`, `src/agents/mcts_politique.py`, `src/experience
 
 ## Étape 5 — Tournoi et comparaison
 
-- [ ] Tournoi round-robin automatisé : couleurs alternées, nombre de parties suffisant (≥ 20 par paire), graines fixées
-- [ ] **Classement Elo** + taux de victoire avec intervalles de confiance
-- [ ] Participants : aléatoire, glouton, alpha-beta, MCTS pur, versions du MCTS appris
-- [ ] Mesures à budget de temps égal : temps par coup, nœuds/itérations
-- [ ] Toutes les parties du tournoi validées par le vérificateur
-- [ ] Analyse : coups surprenants (sacrifices, prise de coin), parties perdues et pourquoi
+- [x] Tournoi round-robin automatisé : couleurs alternées, 40 parties par paire, graines fixées
+- [x] **Classement Elo** (Bradley-Terry, IC bootstrap) + taux de victoire avec intervalles de Wilson
+- [x] Participants : aléatoire, glouton, alpha-beta, MCTS pur, MCTS appris (génération 1 et dernière)
+- [x] Mesures à budget de temps égal : temps par coup, nœuds/itérations
+- [x] Toutes les parties du tournoi validées par le vérificateur
+- [x] Analyse : prises de coin, cases X jouées coin vide, coups non gloutons, parties perdues du premier
+
+Fichiers : `src/experiences/tournoi.py`, `tests/test_tournoi.py`. Parties enregistrées dans `data/tournoi/parties.json` (non commité). Résultats dans le README.
 
 ## Étape 6 — Livrables
 

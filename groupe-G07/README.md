@@ -34,9 +34,11 @@ src/
 └── experiences/    # scripts de mesure reproductibles
     ├── bench_alphabeta.py
     ├── bench_mcts.py
-    └── bench_selfplay.py
+    ├── bench_selfplay.py
+    └── tournoi.py      round-robin à temps égal, Elo, analyse des coups
 tests/              # pytest, un fichier par module
 data/politiques/    # politiques gen_k.npz + journal.json (générés, non commités)
+data/tournoi/       # parties.json du tournoi (généré, non commité)
 ```
 
 Les imports partent de la racine du projet (`from src.jeu.othello import ...`) ; les scripts se lancent depuis `groupe-G07/` avec `python -m src.<dossier>.<script>`.
@@ -64,7 +66,7 @@ Le projet n'utilise aucun service externe : pas de `.env` nécessaire.
 .venv/Scripts/python -m pytest -q
 ```
 
-Couvert aujourd'hui (56 tests) : position initiale, retournements multi-directions, coups illégaux, passe obligatoire et passe interdite, fin de partie et match nul, et 430 parties aléatoires (4×4, 6×6, 8×8) rejouées par le **vérificateur indépendant** (`src/verification/verificateur.py`, écrit sans importer le moteur) qui doit être d'accord avec le moteur sur chaque coup et sur le score final. Le vérificateur est lui-même testé sur des parties falsifiées (coup illégal, passe injustifiée, mauvais score, partie inachevée).
+Couvert aujourd'hui (61 tests) : position initiale, retournements multi-directions, coups illégaux, passe obligatoire et passe interdite, fin de partie et match nul, et 430 parties aléatoires (4×4, 6×6, 8×8) rejouées par le **vérificateur indépendant** (`src/verification/verificateur.py`, écrit sans importer le moteur) qui doit être d'accord avec le moteur sur chaque coup et sur le score final. Le vérificateur est lui-même testé sur des parties falsifiées (coup illégal, passe injustifiée, mauvais score, partie inachevée).
 
 ## Résultats et évaluation
 
@@ -147,6 +149,50 @@ Lecture :
 - **Le gain sur le MCTS pur est réel mais modeste** : 51 à 81 % selon la génération (moyenne ≈ 64 %), et 64 % contre 57 % face à alpha-beta p=2. Ce gain coûte environ 2× plus de temps par partie (1,3 s contre 0,6 s), parce que la politique est évaluée à chaque coup des rollouts. À temps égal, la comparaison reste à faire (étape 5).
 - **L'apprentissage plafonne dès la génération 1.** Les poids bougent peu ensuite, la perte ne baisse plus (1,59 → 1,59), et gen k contre gen k-1 tend vers 50 % (68, 59, 51, 42 %). Avec 7 paramètres, la politique a vite appris tout ce qu'elle peut représenter.
 - **Bruit** : avec 40 parties, l'intervalle de confiance à 95 % est d'environ ±15 points. Le pic à 81 % (génération 2) et le 42 % (génération 4) ne sont donc pas des écarts significatifs. Seule la tendance « mieux que le MCTS pur » est solide sur l'ensemble des 160 parties.
+
+### Tournoi à budget de temps égal (étape 5)
+
+Reproduire : `.venv/Scripts/python -m src.experiences.tournoi --parties 40 --temps 0.05` (~10 min). Le tournoi est un round-robin en 6×6, 40 parties par paire, couleurs alternées et graines fixées. Les 600 parties ont toutes été validées par le vérificateur. Les agents de recherche ont tous 0,05 s par coup ; aléatoire et glouton jouent instantanément. L'Elo vient d'un modèle de Bradley-Terry ajusté sur tous les résultats, avec la moyenne fixée à 1500 et un intervalle à 95 % par bootstrap.
+
+| Rang | Agent | Elo | IC 95 % | Score | IC 95 % (Wilson) | temps / coup (moy., max) | nœuds ou itérations / coup |
+|---|---|---|---|---|---|---|---|
+| 1 | alpha-beta | 1949 | 1903 – 2008 | 88 % | 83 – 92 % | 46 ms, 140 ms | 1 240 nœuds |
+| 2 | MCTS appris, génération 4 | 1758 | 1709 – 1815 | 69 % | 62 – 75 % | 46 ms, 58 ms | 625 itérations |
+| 3 | MCTS appris, génération 1 | 1719 | 1682 – 1762 | 65 % | 58 – 71 % | 46 ms, 54 ms | 666 itérations |
+| 4 | MCTS pur | 1654 | 1612 – 1696 | 58 % | 51 – 64 % | 45 ms, 52 ms | 886 itérations |
+| 5 | glouton | 1043 | 1011 – 1077 | 15 % | 11 – 21 % | 0 ms | – |
+| 6 | aléatoire | 877 | 806 – 933 | 5 % | 3 – 9 % | 0 ms | – |
+
+Score de la ligne contre la colonne :
+
+| | alpha-beta | gén. 4 | gén. 1 | MCTS pur | glouton | aléatoire |
+|---|---|---|---|---|---|---|
+| alpha-beta | – | 72 % | 86 % | 84 % | 100 % | 100 % |
+| gén. 4 | 28 % | – | 55 % | 62 % | 100 % | 100 % |
+| gén. 1 | 14 % | 45 % | – | 65 % | 100 % | 100 % |
+| MCTS pur | 16 % | 38 % | 35 % | – | 100 % | 100 % |
+| glouton | 0 % | 0 % | 0 % | 0 % | – | 75 % |
+| aléatoire | 0 % | 0 % | 0 % | 0 % | 25 % | – |
+
+Comportement, sur les coups où l'agent avait le choix :
+
+| Agent | coins pris / partie (sur 4) | cases X jouées coin vide (/100 coups) | coups non gloutons |
+|---|---|---|---|
+| alpha-beta | 3,13 | 1,3 | 57 % |
+| MCTS appris, gén. 4 | 2,40 | 11,0 | 53 % |
+| MCTS appris, gén. 1 | 2,33 | 11,1 | 53 % |
+| MCTS pur | 1,77 | 13,7 | 53 % |
+| glouton | 0,69 | 15,3 | 0 % |
+| aléatoire | 0,55 | 14,6 | 53 % |
+
+Lecture :
+
+- **À temps égal, alpha-beta domine nettement.** Il marque 88 %, et son intervalle d'Elo ne chevauche celui d'aucun autre agent. Cela renverse le résultat de l'étape 3 : là-bas, MCTS 800 battait alpha-beta p=2, mais avec environ 100 fois plus de temps. En 0,05 s, alpha-beta descend assez profond grâce à l'élagage et au tri, et il dispose d'une connaissance d'Othello écrite à la main. MCTS dépense son budget dans des fins de partie jouées au hasard.
+- **Le self-play apporte un gain réel au MCTS.** L'ordre est le même dans tous les classements : génération 4 > génération 1 > MCTS pur. La génération 4 bat le MCTS pur à 62 %, et la génération 1 à 65 %. Elles le font en effectuant moins d'itérations (environ 650 contre 886), parce que la politique coûte du calcul à chaque coup des simulations. Les simulations guidées valent donc plus que des simulations plus nombreuses. En revanche, l'écart entre la génération 4 et la génération 1 (55 %) n'est pas significatif : c'est cohérent avec le plafonnement observé pendant l'entraînement.
+- **Ce que l'apprentissage change dans le jeu.** Les agents appris prennent plus de coins que le MCTS pur (2,4 contre 1,8 par partie) et jouent moins de cases X dangereuses (11 contre 13,7 pour 100 coups). C'est exactement ce que codent les poids appris. Alpha-beta, avec sa table écrite à la main, reste bien meilleur sur ces deux points (3,1 coins, 1,3 case X).
+- **La colonne « coups non gloutons » ne discrimine pas.** Tous les agents qui ne sont pas gloutons sont autour de 53 à 57 %, y compris l'aléatoire. Ne pas prendre le maximum de pions est la norme, pas un signe de profondeur. Cette mesure ne repère donc pas les « sacrifices » : il faudrait les chercher partie par partie (prévu dans le notebook).
+- **Les défaites d'alpha-beta.** Il en a 20, dont 15 avec les Noirs. Alpha-beta est déterministe : avec les Noirs, il ouvre toujours en c2, et ses adversaires MCTS, qui varient d'une partie à l'autre, finissent par trouver des suites qui le battent. Beaucoup de ces défaites se terminent sur 16-20. C'est le score théorique du 6×6, résolu par J. Feinstein en 1993 : avec un jeu parfait des deux côtés, les Blancs gagnent 16-20. Jouer Noir est donc structurellement désavantagé.
+- **Budget de temps.** Le budget est respecté en moyenne (45 à 46 ms par coup). Alpha-beta a un maximum à 140 ms, parce qu'il ne vérifie l'heure que tous les 256 nœuds. Les MCTS ne dépassent jamais 58 ms.
 
 ## Limites et plan B
 
