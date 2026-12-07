@@ -228,7 +228,7 @@ Lecture :
 - **Le self-play apporte un gain réel au MCTS.** L'ordre est le même dans tous les classements : génération 4 > génération 1 > MCTS pur. La génération 4 bat le MCTS pur à 62 %, et la génération 1 à 65 %. Elles le font en effectuant moins d'itérations (environ 650 contre 886), parce que la politique coûte du calcul à chaque coup des simulations. Les simulations guidées valent donc plus que des simulations plus nombreuses. En revanche, l'écart entre la génération 4 et la génération 1 (55 %) n'est pas significatif : c'est cohérent avec le plafonnement observé pendant l'entraînement.
 - **Ce que l'apprentissage change dans le jeu.** Les agents appris prennent plus de coins que le MCTS pur (2,4 contre 1,8 par partie) et jouent moins de cases X dangereuses (11 contre 13,7 pour 100 coups). C'est exactement ce que codent les poids appris. Alpha-beta, avec sa table écrite à la main, reste bien meilleur sur ces deux points (3,1 coins, 1,3 case X).
 - **La colonne « coups non gloutons » ne discrimine pas.** Tous les agents qui ne sont pas gloutons sont autour de 53 à 57 %, y compris l'aléatoire. Ne pas prendre le maximum de pions est la norme, pas un signe de profondeur. Cette mesure ne repère donc pas les « sacrifices » : il faudrait les chercher partie par partie (prévu dans le notebook).
-- **Les défaites d'alpha-beta.** Il en a 20, dont 15 avec les Noirs. Alpha-beta est déterministe : avec les Noirs, il ouvre toujours en c2, et ses adversaires MCTS, qui varient d'une partie à l'autre, finissent par trouver des suites qui le battent. Beaucoup de ces défaites se terminent sur 16-20. C'est le score théorique du 6×6, résolu par J. Feinstein en 1993 : avec un jeu parfait des deux côtés, les Blancs gagnent 16-20. Jouer Noir est donc structurellement désavantagé.
+- **Les défaites d'alpha-beta.** Il en a 20, dont 15 avec les Noirs. Alpha-beta est déterministe : avec les Noirs, il ouvre toujours en c2, et ses adversaires MCTS, qui varient d'une partie à l'autre (sans rien apprendre pendant le tournoi), tombent parfois sur les suites qu'il juge mal ; il y retombe alors de la même façon. Le score le plus fréquent de ces défaites est 16-20 (5 sur 20). C'est le score théorique du 6×6, résolu par J. Feinstein en 1993 : avec un jeu parfait des deux côtés, les Blancs gagnent 16-20. Jouer Noir est donc structurellement désavantagé.
 - **Budget de temps.** Les moyennes (45 à 46 ms) incluent les coups forcés, qui prennent 0 ms. Hors coups forcés, les MCTS s'arrêtent pile à 50 ms. Alpha-beta dépasse un peu : médiane 54 ms, maximum 140 ms, parce qu'il ne vérifie l'heure que tous les 256 nœuds. Cet avantage d'environ 8 % de temps est faible devant l'écart d'Elo.
 
 ### Effet du budget de temps
@@ -238,29 +238,32 @@ Reproduire (seulement les quatre agents de recherche) :
 ```bash
 .venv/Scripts/python -m src.experiences.tournoi --parties 40 --temps 0.2 --agents alphabeta mcts_pur mcts_gen_1 mcts_gen_4 --sortie data/tournoi/parties_t0.2.json   # ~25 min
 .venv/Scripts/python -m src.experiences.tournoi --parties 40 --temps 0.5 --agents alphabeta mcts_pur mcts_gen_1 mcts_gen_4 --sortie data/tournoi/parties_t0.5.json   # ~1 h
+.venv/Scripts/python -m src.experiences.tournoi --parties 40 --temps 1 --agents alphabeta mcts_pur mcts_gen_1 mcts_gen_4 --sortie data/tournoi/parties_t1.json       # ~2 h
 ```
 
-Pour comparer les budgets, l'Elo est recalculé à chaque budget sur ces quatre agents seulement (moyenne 1500, IC à 95 % par bootstrap). Seuls les écarts à l'intérieur d'une même colonne ont un sens. Les 480 nouvelles parties ont toutes été validées par le vérificateur.
+Pour comparer les budgets, l'Elo est recalculé à chaque budget sur ces quatre agents seulement (moyenne 1500, IC à 95 % par bootstrap). Seuls les écarts à l'intérieur d'une même colonne ont un sens. Les 720 nouvelles parties ont toutes été validées par le vérificateur.
 
-| Agent | 0,05 s | 0,2 s | 0,5 s |
-|---|---|---|---|
-| alpha-beta | 1684 (1641 – 1750) | 1739 (1682 – 1797) | 1610 (1570 – 1657) |
-| MCTS appris, gén. 4 | 1488 (1429 – 1529) | 1429 (1384 – 1470) | 1475 (1432 – 1513) |
-| MCTS appris, gén. 1 | 1448 (1398 – 1491) | 1439 (1386 – 1486) | 1525 (1477 – 1576) |
-| MCTS pur | 1380 (1329 – 1424) | 1392 (1339 – 1443) | 1390 (1345 – 1433) |
+| Agent | 0,05 s | 0,2 s | 0,5 s | 1 s |
+|---|---|---|---|---|
+| alpha-beta | 1684 (1641 – 1750) | 1739 (1682 – 1797) | 1610 (1570 – 1657) | 1732 (1682 – 1810) |
+| MCTS appris, gén. 4 | 1488 (1429 – 1529) | 1429 (1384 – 1470) | 1475 (1432 – 1513) | 1383 (1323 – 1432) |
+| MCTS appris, gén. 1 | 1448 (1398 – 1491) | 1439 (1386 – 1486) | 1525 (1477 – 1576) | 1472 (1420 – 1523) |
+| MCTS pur | 1380 (1329 – 1424) | 1392 (1339 – 1443) | 1390 (1345 – 1433) | 1413 (1363 – 1459) |
 
-| Score d'alpha-beta contre | 0,05 s | 0,2 s | 0,5 s |
-|---|---|---|---|
-| MCTS appris, gén. 4 | 72 % | 95 % | 66 % |
-| MCTS appris, gén. 1 | 86 % | 75 % | 65 % |
-| MCTS pur | 84 % | 91 % | 79 % |
+| Score de la ligne contre | 0,05 s | 0,2 s | 0,5 s | 1 s |
+|---|---|---|---|---|
+| alpha-beta contre gén. 4 | 72 % | 95 % | 66 % | 85 % |
+| alpha-beta contre gén. 1 | 86 % | 75 % | 65 % | 81 % |
+| alpha-beta contre MCTS pur | 84 % | 91 % | 79 % | 92 % |
+| gén. 1 contre MCTS pur | 65 % | 54 % | 64 % | 55 % |
+| gén. 4 contre MCTS pur | 62 % | 56 % | 68 % | 44 % |
 
-Itérations du MCTS par coup : environ 650 à 0,05 s, 1 400 à 0,2 s, 7 000 à 8 500 à 0,5 s. Le budget est respecté (médiane 200 ms et 500 ms pour les MCTS ; 206 ms et 505 ms pour alpha-beta). Quelques coups dépassent 5 s : le PC s'est mis en veille pendant le tournoi. Ces coups ont eu moins de calcul, pas plus, et ne sont que 4 sur environ 14 000. Autre réserve : une partie du tournoi à 0,2 s a tourné pendant que d'autres mesures occupaient la machine, ce qui a pu réduire les itérations du MCTS à ce budget.
+Itérations du MCTS par coup : environ 650 à 0,05 s, 1 400 à 0,2 s, 7 000 à 8 500 à 0,5 s, 15 000 à 18 500 à 1 s (alpha-beta : environ 22 600 nœuds par coup à 1 s). Le budget est respecté : médiane de 200, 500 et 1 000 ms pour les MCTS ; 206, 505 et 1 003 ms pour alpha-beta. Réserves sur deux tournois : pendant celui à 0,5 s, la mise en veille du PC a fait dépasser 5 s à 4 coups sur environ 14 000 (ces coups ont eu moins de calcul, pas plus) ; une partie de celui à 0,2 s a tourné pendant que d'autres mesures occupaient la machine. Le tournoi à 1 s a tourné seul, sans veille.
 
 Lecture :
 
-- **Alpha-beta reste premier à tous les budgets**, et son intervalle ne chevauche jamais celui d'un MCTS. Mais l'écart n'est pas monotone : il grandit un peu à 0,2 s, puis se réduit nettement à 0,5 s, où alpha-beta ne marque plus qu'environ 65 % contre les MCTS appris. Avec plusieurs milliers d'itérations par coup, le MCTS commence à compenser son absence de savoir. Des budgets plus longs diraient s'il finit par passer devant.
-- **Les MCTS appris restent devant le MCTS pur à chaque budget**, mais les intervalles se chevauchent souvent. C'est la répétition sur trois budgets qui rend ce gain crédible, pas un budget isolé.
+- **Alpha-beta reste premier aux quatre budgets**, et son intervalle ne chevauche celui d'aucun MCTS, sauf de justesse à 0,5 s (1570 – 1657 contre 1477 – 1576 pour la génération 1). Son score contre les MCTS ne suit pas de tendance nette : il baisse à 0,5 s (65 à 79 %), puis remonte à 1 s (81 à 92 %). Avec 40 parties par paire (environ ±15 points), le rapprochement vu à 0,5 s était donc probablement du bruit. Jusqu'à 1 s par coup, rien n'indique que le MCTS rattrape alpha-beta.
+- **L'avantage de la politique apprise s'efface quand le temps augmente.** Contre le MCTS pur, les MCTS appris marquent 54 à 68 % de 0,05 à 0,5 s, mais seulement 55 % (gén. 1) et 44 % (gén. 4) à 1 s. Hypothèse : avec des milliers de simulations, les statistiques de l'arbre suffisent, et la politique de 7 paramètres, aveugle au contexte, coûte environ 17 % de simulations (15 300 contre 18 500 par coup) sans plus rien apporter.
 - **La génération 4 ne fait pas mieux que la génération 1** : leur ordre change d'un budget à l'autre. C'est cohérent avec le plafonnement de l'apprentissage.
 
 ## Limites et plan B
@@ -270,11 +273,11 @@ Lecture :
 - **Taille de plateau.** Toutes les mesures sont faites en 6×6. En Python pur, le MCTS coûte environ 1,5 s pour 1 000 itérations en 8×8, ce qui rendait le self-play et le tournoi trop longs. Le 8×8 fonctionne dans la démo, mais sans politique apprise : la politique dépend de la taille du plateau.
 - **Politique minimale.** Le modèle n'a que 7 paramètres : un poids par type de case et un pour les pions retournés. L'apprentissage plafonne dès la génération 1. Une politique plus riche, ou une fonction de valeur apprise qui remplacerait les rollouts, serait l'étape suivante.
 - **Pas de table de transposition** dans alpha-beta (option du plan non faite). L'arbre du MCTS n'est pas réutilisé d'un coup à l'autre.
-- **Alpha-beta est déterministe.** Son ouverture est toujours la même avec les Noirs, et les MCTS l'exploitent : 15 de ses 20 défaites sont avec les Noirs.
+- **Alpha-beta est déterministe.** Son ouverture est toujours la même avec les Noirs, et les MCTS, qui varient, tombent parfois sur les suites qu'il juge mal : 15 de ses 20 défaites sont avec les Noirs.
 - **Bruit statistique.** 40 parties par case donnent environ ±15 points d'incertitude par case. Les conclusions s'appuient sur les intervalles de confiance, pas sur des écarts isolés.
 - **Choix de réglage.** La température τ = 0,25 de la cible d'apprentissage est un réglage, pas une valeur optimisée.
 
-**Coût :** aucune dépendance externe, aucun GPU. Les mesures complètes prennent environ 35 min sur un portable.
+**Coût :** aucune dépendance externe, aucun GPU. Les mesures principales prennent environ 35 min sur un portable, plus environ 3 h 30 pour les tournois à 0,2, 0,5 et 1 s par coup.
 
 **Plan B de la démonstration :**
 

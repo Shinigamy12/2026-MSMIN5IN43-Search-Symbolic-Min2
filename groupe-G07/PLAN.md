@@ -76,7 +76,7 @@ Fichiers : `src/experiences/tournoi.py`, `tests/test_tournoi.py`. Parties enregi
 - [x] `requirements.txt` avec versions figées ; `.env.example` (vide, aucune variable)
 - [x] Slides (PDF) dans `slides/`
 - [x] Démo jouable (humain vs agent en terminal) + plan B : partie enregistrée rejouable (`demo/partie_secours.json`)
-- [ ] PR vers le dépôt du cours, diff limité à `groupe-G07/`
+- [x] PR vers le dépôt du cours, diff limité à `groupe-G07/`
 
 ---
 
