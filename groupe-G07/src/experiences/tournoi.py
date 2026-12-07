@@ -243,9 +243,15 @@ def main() -> None:
     ap.add_argument("--n", type=int, default=6)
     ap.add_argument("--politiques", type=Path, default=Path("data/politiques"))
     ap.add_argument("--sortie", type=Path, default=Path("data/tournoi/parties.json"))
+    ap.add_argument("--agents", nargs="+", help="ne garder que ces participants (ex. alphabeta mcts_pur)")
     args = ap.parse_args()
 
     fabriques = participants(args.temps, args.politiques)
+    if args.agents:
+        inconnus = set(args.agents) - set(fabriques)
+        if inconnus:
+            raise SystemExit(f"Agents inconnus {sorted(inconnus)} ; disponibles : {', '.join(fabriques)}")
+        fabriques = {k: v for k, v in fabriques.items() if k in args.agents}
     print(f"Tournoi {args.n}x{args.n}, {args.parties} parties par paire, {args.temps} s par coup : "
           + ", ".join(fabriques))
     parties = tournoi(fabriques, args.n, args.parties)

@@ -71,11 +71,11 @@ Fichiers : `src/experiences/tournoi.py`, `tests/test_tournoi.py`. Parties enregi
 
 ## Étape 6 — Livrables
 
-- [ ] Notebook d'analyse avec graphiques (Elo, progression du self-play, temps/qualité)
-- [ ] README complet (installation, commandes, résultats, limites, déclaration de l'usage de Claude Code)
-- [ ] `requirements.txt` avec versions figées
-- [ ] Slides (PDF) dans `slides/`
-- [ ] Démo jouable (humain vs agent en terminal) + plan B : partie enregistrée rejouable
+- [x] Notebook d'analyse avec graphiques (Elo, progression du self-play, temps/qualité, sacrifices, défaites)
+- [x] README complet (installation, commandes, résultats, limites, déclaration de l'usage de Claude Code)
+- [x] `requirements.txt` avec versions figées ; `.env.example` (vide, aucune variable)
+- [x] Slides (PDF) dans `slides/`
+- [x] Démo jouable (humain vs agent en terminal) + plan B : partie enregistrée rejouable (`demo/partie_secours.json`)
 - [ ] PR vers le dépôt du cours, diff limité à `groupe-G07/`
 
 ---
