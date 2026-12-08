@@ -6,6 +6,7 @@ Exemples (depuis groupe-G07/) :
     python -m src.demo --n 8 --blanc mcts --temps 1
     python -m src.demo --enregistrer ma_partie.json      # garde la partie pour la rejouer
     python -m src.demo --rejouer demo/partie_secours.json  # plan B : aucune recherche lancée
+    python -m src.demo --rejouer demo/partie_sacrifice.json --pause 1  # partie des diapos 13-14, commentée
 
 Agents : humain, aleatoire, glouton, alphabeta, mcts, mcts_appris (politique 6x6 apprise
 en self-play, data/politiques ; le plateau doit avoir la taille de la politique).
@@ -102,10 +103,14 @@ def rejouer(chemin: Path, pause: float, ecrire=print) -> tuple[list[int], tuple[
     ecrire(f"Relecture : {p['noir']} (Noir) contre {p['blanc']} (Blanc), {p['n']}x{p['n']}")
     etat = etat_initial(p["n"])
     afficher(etat, None, ecrire)
-    for coup in p["coups"]:
+    moments = p.get("moments", {})  # commentaires facultatifs, par numéro de coup
+    for i, coup in enumerate(p["coups"], start=1):
         time.sleep(pause)
         etat = etat.jouer(coup)
         afficher(etat, coup, ecrire)
+        if str(i) in moments:
+            ecrire(f">>> Coup {i} : {moments[str(i)]}")
+            time.sleep(4 * pause)  # laisse le temps de lire
     return p["coups"], etat.score(), p["n"]
 
 

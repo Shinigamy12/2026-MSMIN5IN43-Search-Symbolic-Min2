@@ -1,0 +1,7 @@
+# Lu par Streamlit quand la démo est lancée depuis groupe-G07/.
+[server]
+headless = true          # pas de question interactive au premier lancement ; le .bat ouvre le navigateur
+port = 8501
+
+[browser]
+gatherUsageStats = false # aucune télémétrie envoyée

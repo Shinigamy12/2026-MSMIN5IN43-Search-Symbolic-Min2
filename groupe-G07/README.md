@@ -16,13 +16,14 @@ G07 (membre unique).
   - un moteur Othello testé et un vérificateur indépendant qui rejoue chaque partie ;
   - deux baselines (aléatoire, glouton), alpha-beta, MCTS UCT pur, et un MCTS guidé par une politique apprise en self-play ;
   - un tournoi round-robin à temps égal avec classement Elo ;
-  - une analyse des coups (notebook) et une démo jouable en terminal, avec un plan B.
+  - une analyse des coups (notebook), une démo jouable en terminal et une démo graphique dans le navigateur, avec un plan B.
 
 ## Architecture
 
 ```text
 src/
 ├── demo.py         # démo terminal : humain/agent, relecture (plan B)
+├── app.py          # démo graphique (Streamlit) : mêmes agents, mêmes parties enregistrées
 ├── jeu/            # règles et déroulement d'une partie
 │   ├── othello.py      moteur : état immuable, coups légaux, passe, fin, score
 │   └── partie.py       interface Agent et boucle jouer_partie
@@ -43,7 +44,9 @@ src/
     └── tournoi.py      round-robin à temps égal, Elo, analyse des coups
 tests/              # pytest, un fichier par module
 notebooks/          # analyse.ipynb (livré exécuté)
-demo/               # partie_secours.json pour le plan B
+demo/               # parties enregistrées : partie_secours.json (plan B), partie_sacrifice.json (diapos 13-14)
+demo_graphique.bat  # lance la démo graphique en un double-clic (Windows)
+.streamlit/         # configuration de Streamlit (pas de télémétrie)
 slides/             # slides de soutenance (PDF)
 data/politiques/    # politiques gen_k.npz + journal.json (générés, non commités)
 data/tournoi/       # parties.json du tournoi (généré, non commité)
@@ -66,6 +69,22 @@ Le projet n'utilise aucun service externe : `.env.example` est vide et aucun `.e
 
 Toutes les commandes se lancent depuis `groupe-G07/` (sous Linux/macOS, remplacer `.venv/Scripts/python` par `.venv/bin/python`).
 
+**Démo graphique (navigateur)**
+
+Double-cliquer sur `demo_graphique.bat` : le serveur démarre et le navigateur s'ouvre sur http://localhost:8501 (fermer la fenêtre noire pour l'arrêter). Équivalent en ligne de commande :
+
+```bash
+.venv/Scripts/python -m streamlit run src/app.py
+```
+
+Trois modes, choisis dans la barre latérale :
+
+- **Jouer contre l'IA** : les coups légaux sont surlignés, on clique pour jouer ; l'IA répond aussitôt (agent et temps de réflexion affichés).
+- **IA contre IA** : « Coup suivant » coup par coup, ou lecture automatique.
+- **Partie enregistrée** (plan B, aucune recherche lancée) : curseur et boutons pour avancer ou reculer dans `demo/partie_sacrifice.json` ou `demo/partie_secours.json`, avec les commentaires des coups clés.
+
+Chaque partie terminée est validée par le vérificateur. Comme dans la démo terminal, `mcts_appris` demande une politique dans `data/politiques/` (générée par le self-play) et un plateau 6×6 ; sinon la page affiche un message d'erreur.
+
 **Démo (terminal)**
 
 ```bash
@@ -73,6 +92,7 @@ Toutes les commandes se lancent depuis `groupe-G07/` (sous Linux/macOS, remplace
 .venv/Scripts/python -m src.demo --noir alphabeta --blanc mcts_appris --pause 0.5   # agent contre agent
 .venv/Scripts/python -m src.demo --n 8 --blanc mcts --temps 1         # 8x8 contre MCTS pur
 .venv/Scripts/python -m src.demo --rejouer demo/partie_secours.json   # plan B : relecture, aucun calcul
+.venv/Scripts/python -m src.demo --rejouer demo/partie_sacrifice.json --pause 1   # partie des diapos 13 et 14, commentée
 ```
 
 Agents disponibles : `humain`, `aleatoire`, `glouton`, `alphabeta`, `mcts`, `mcts_appris`. Le coup se tape sous la forme `d3` ; `q` abandonne. `mcts_appris` utilise la dernière politique de `data/politiques/` et exige la même taille de plateau (6×6). `--enregistrer fichier.json` sauve la partie, et chaque partie terminée est validée par le vérificateur.
@@ -282,6 +302,8 @@ Lecture :
 **Plan B de la démonstration :**
 
 - `python -m src.demo --rejouer demo/partie_secours.json` relit coup par coup une partie enregistrée (alpha-beta contre MCTS appris). Cette relecture ne lance aucune recherche, et la partie est validée par le vérificateur à la fin. Un test vérifie que ce fichier reste valide.
+- `python -m src.demo --rejouer demo/partie_sacrifice.json --pause 1` relit, commentée, la partie montrée dans les slides : alpha-beta (Noir) contre MCTS pur au tournoi à 0,05 s, 23-13. La relecture s'arrête sur l'ouverture c2 (diapo 14), le sacrifice f6 du coup 21 (diapo 13) et la passe de Blanc au coup 30. Les commentaires sont stockés dans le champ `moments` du fichier.
+- Dans la démo graphique, le mode « Partie enregistrée » montre ces mêmes parties sur le plateau, sans aucune recherche.
 - Le notebook est livré exécuté : tous les graphiques sont visibles sans rien relancer.
 
 ## Répartition du travail
@@ -294,7 +316,7 @@ Projet réalisé seul par @Shinigamy12 : choix du jeu et du découpage, pilotage
 
 - **Code :** licence MIT, comme le dépôt du cours (`LICENSE` à la racine).
 - **Données et modèles :** aucune donnée externe. Les parties et les politiques (`data/`, non commité) sont générées par les scripts du projet. La partie de secours `demo/partie_secours.json` a été produite par la démo.
-- **Bibliothèques :** numpy (BSD-3), matplotlib (licence PSF/matplotlib), pytest (MIT), ipykernel et nbconvert (BSD-3).
+- **Bibliothèques :** numpy (BSD-3), matplotlib (licence PSF/matplotlib), pytest (MIT), ipykernel et nbconvert (BSD-3), Streamlit (Apache-2.0).
 
 Références :
 

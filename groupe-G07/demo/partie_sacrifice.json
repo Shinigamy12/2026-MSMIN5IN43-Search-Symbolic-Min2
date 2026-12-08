@@ -1,0 +1,50 @@
+{
+ "n": 6,
+ "noir": "alphabeta",
+ "blanc": "mcts_pur",
+ "source": "tournoi principal à 0,05 s par coup (data/tournoi/parties.json) ; partie montrée diapos 13 et 14",
+ "coups": [
+  8,
+  7,
+  13,
+  9,
+  2,
+  12,
+  22,
+  27,
+  19,
+  26,
+  33,
+  3,
+  4,
+  29,
+  32,
+  25,
+  0,
+  28,
+  16,
+  1,
+  35,
+  5,
+  31,
+  34,
+  18,
+  23,
+  6,
+  30,
+  24,
+  -1,
+  10,
+  17,
+  11
+ ],
+ "score": [
+  23,
+  13
+ ],
+ "moments": {
+  "1": "Ouverture c2 : alpha-beta est déterministe, il ouvre toujours ici avec les Noirs (diapo 14).",
+  "21": "Sacrifice (diapo 13) : f6 ne retourne qu'un pion alors que a4 en retournait 5. f6 est un coin, que Blanc ne pourra jamais reprendre, et Blanc passe de 8 à 5 coups possibles.",
+  "30": "Blanc n'a aucun coup légal : il doit passer."
+ }
+}

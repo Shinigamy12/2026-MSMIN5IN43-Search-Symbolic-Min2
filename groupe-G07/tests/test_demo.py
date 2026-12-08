@@ -2,6 +2,8 @@ import json
 import re
 from pathlib import Path
 
+import pytest
+
 from src.agents.baselines import agent_glouton
 from src.demo import agent_humain, conclure, jouer, rejouer
 from src.verification.verificateur import verifier_partie
@@ -43,6 +45,14 @@ def test_plan_b_relit_la_partie_enregistree(tmp_path):
     assert (relus, score_relu, n) == (coups, score, 6)
 
 
-def test_partie_de_secours_livree_est_valide():
-    p = json.loads((Path(__file__).parent.parent / "demo" / "partie_secours.json").read_text(encoding="utf-8"))
+@pytest.mark.parametrize("fichier", ["partie_secours.json", "partie_sacrifice.json"])
+def test_parties_livrees_sont_valides(fichier):
+    p = json.loads((Path(__file__).parent.parent / "demo" / fichier).read_text(encoding="utf-8"))
     assert verifier_partie(p["n"], p["coups"], tuple(p["score"])) == []
+
+
+def test_relecture_affiche_les_commentaires():
+    lignes = []
+    rejouer(Path(__file__).parent.parent / "demo" / "partie_sacrifice.json", pause=0, ecrire=lignes.append)
+    commentaires = [l for l in lignes if l.startswith(">>> Coup")]
+    assert [l.split(" :")[0] for l in commentaires] == [">>> Coup 1", ">>> Coup 21", ">>> Coup 30"]
